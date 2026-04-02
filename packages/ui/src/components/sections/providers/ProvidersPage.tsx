@@ -274,10 +274,7 @@ export const ProvidersPage: React.FC = () => {
   React.useEffect(() => {
     if (selectedProviderId === ADD_PROVIDER_ID) {
       setShowAuthPanel(true);
-      return;
     }
-
-    setShowAuthPanel(false);
   }, [selectedProviderId]);
 
   React.useEffect(() => {
@@ -349,6 +346,7 @@ export const ProvidersPage: React.FC = () => {
       toast.success('API key saved');
       setApiKeyInputs((prev) => ({ ...prev, [providerId]: '' }));
       await reloadOpenCodeConfiguration({ scopes: ["providers"], mode: "active" });
+      setShowAuthPanel(true);
       setSelectedProvider(providerId);
     } catch (error) {
       console.error('Failed to save API key:', error);
@@ -448,6 +446,7 @@ export const ProvidersPage: React.FC = () => {
       setOauthCodes((prev) => ({ ...prev, [codeKey]: '' }));
       setPendingOAuth(null);
       await reloadOpenCodeConfiguration({ scopes: ["providers"], mode: "active" });
+      setShowAuthPanel(true);
       setSelectedProvider(providerId);
     } catch (error) {
       console.error('Failed to complete OAuth flow:', error);
@@ -629,6 +628,9 @@ export const ProvidersPage: React.FC = () => {
                 <p className="typography-meta text-muted-foreground px-2">Loading authentication methods...</p>
               ) : (
                 <section className="px-2 pb-2 pt-0 space-y-4">
+                  <p className="typography-meta text-muted-foreground py-1">
+                    You can configure API Key, OAuth, or both simultaneously.
+                  </p>
                   <div className="py-1.5">
                     <label className="typography-ui-label text-foreground flex items-center gap-1.5">
                       API Key
@@ -660,7 +662,7 @@ export const ProvidersPage: React.FC = () => {
                         onClick={() => handleSaveApiKey(candidateProviderId)}
                         disabled={authBusyKey === `api:${candidateProviderId}`}
                       >
-                        {authBusyKey === `api:${candidateProviderId}` ? 'Saving...' : 'Save Key'}
+                        {authBusyKey === `api:${candidateProviderId}` ? 'Saving...' : 'save key'}
                       </Button>
                     </div>
                   </div>
@@ -817,21 +819,38 @@ export const ProvidersPage: React.FC = () => {
               className="!font-normal"
               onClick={() => setShowAuthPanel((prev) => !prev)}
             >
-              {showAuthPanel ? 'Hide' : 'Reconnect'}
+              {showAuthPanel ? 'Hide' : 'Manage'}
             </Button>
           </div>
 
           <section className="px-2 pb-2 pt-0">
-            {!showAuthPanel ? (
-              <div className="flex items-center gap-1.5 py-1.5">
-                <RiCheckLine className="w-4 h-4 text-[var(--status-success)] shrink-0" />
-                <span className="typography-ui-label text-foreground">Connected</span>
-                <span className="typography-meta text-muted-foreground ml-1">· Use Reconnect to update credentials</span>
+            {/* Auth status summary — always visible */}
+            <div className="flex flex-col gap-1 py-1.5">
+              <div className="flex items-center gap-1.5">
+                <RiCheckLine className="w-3.5 h-3.5 text-[var(--status-success)] shrink-0" />
+                <span className="typography-meta text-foreground">API Key</span>
+                <span className="typography-meta text-muted-foreground">· configured</span>
               </div>
-            ) : authLoading ? (
+              {oauthAuthMethods.length > 0 && (
+                <div className="flex items-center gap-1.5">
+                  {selectedSources?.auth.exists ? (
+                    <RiCheckLine className="w-3.5 h-3.5 text-[var(--status-success)] shrink-0" />
+                  ) : (
+                    <span className="w-3.5 h-3.5 rounded-full border border-muted-foreground/30 shrink-0" />
+                  )}
+                  <span className="typography-meta text-foreground">OAuth</span>
+                  <span className="typography-meta text-muted-foreground">
+                    · {selectedSources?.auth.exists ? 'connected' : 'not configured'}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Expandable auth management panel */}
+            {showAuthPanel && (authLoading ? (
               <div className="py-1.5 typography-meta text-muted-foreground">Loading authentication methods...</div>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-4 mt-2 pt-2 border-t border-[var(--surface-subtle)]">
                 <div className="py-1.5">
                   <label className="typography-ui-label text-foreground flex items-center gap-1.5">
                     API Key
@@ -863,7 +882,7 @@ export const ProvidersPage: React.FC = () => {
                       onClick={() => handleSaveApiKey(selectedProvider.id)}
                       disabled={authBusyKey === `api:${selectedProvider.id}`}
                     >
-                      {authBusyKey === `api:${selectedProvider.id}` ? 'Saving...' : 'Save Key'}
+                      {authBusyKey === `api:${selectedProvider.id}` ? 'Saving...' : 'save key'}
                     </Button>
                   </div>
                 </div>
@@ -950,7 +969,7 @@ export const ProvidersPage: React.FC = () => {
                   </div>
                 )}
               </div>
-            )}
+            ))}
           </section>
         </div>
 
